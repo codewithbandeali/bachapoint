@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SectionHeading from '@/components/common/SectionHeading';
-import ProductCard from './ProductCard';
-import type { Product } from '@/types';
 
 interface ProductCarouselProps {
   title: string;
   href: string;
   accent?: 'yellow' | 'pink' | 'blue' | 'purple';
-  products: Product[];
+  /** Server-rendered <ProductCarouselItems/>: cards stay out of the client bundle. */
+  children: React.ReactNode;
   sectionId?: string;
 }
 
@@ -19,9 +18,10 @@ interface ProductCarouselProps {
  * Native CSS scroll-snap does the sliding, so swiping on phones is handled by the
  * browser (smooth, GPU-driven, no JS touch handlers) and column counts follow
  * Design.md section 8: 2 (mobile) / 3 (>=640) / 4 (>=1024) / 5 (>=1280).
- * Card widths are derived from the column count and gap, so nothing overflows at any width.
+ * Card widths are derived from the column count and gap (see ProductCarouselItems), so nothing
+ * overflows at any width.
  */
-export default function ProductCarousel({ title, href, accent = 'yellow', products, sectionId }: ProductCarouselProps) {
+export default function ProductCarousel({ title, href, accent = 'yellow', children, sectionId }: ProductCarouselProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -50,7 +50,7 @@ export default function ProductCarousel({ title, href, accent = 'yellow', produc
       el.removeEventListener('scroll', onScroll);
       ro.disconnect();
     };
-  }, [update, products.length]);
+  }, [update]);
 
   const scrollByPage = (dir: 1 | -1) => {
     const el = trackRef.current;
@@ -97,14 +97,7 @@ export default function ProductCarousel({ title, href, accent = 'yellow', produc
             aria-label={title}
             className="-my-3 flex snap-x snap-mandatory gap-[var(--gap)] overflow-x-auto overscroll-x-contain scroll-smooth py-3 [--cols:2] [--gap:12px] [scrollbar-width:none] sm:[--cols:3] sm:[--gap:16px] md:[--gap:20px] lg:[--cols:4] xl:[--cols:5] [&::-webkit-scrollbar]:hidden"
           >
-            {products.map(product => (
-              <div
-                key={product.id}
-                className="flex shrink-0 basis-[calc((100%-(var(--cols)-1)*var(--gap))/var(--cols))] snap-start flex-col"
-              >
-                <ProductCard product={product} />
-              </div>
-            ))}
+            {children}
           </div>
         </div>
       </div>

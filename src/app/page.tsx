@@ -38,34 +38,54 @@ export default function HomePage() {
         <TopSellingProducts />
 
         {/* Phase 5 Homepage Flat 50% Offer at just Rs.199 Product Carousel Section */}
-        <FlatFiftyOfferProducts />
+        <div className="cv-auto">
+          <FlatFiftyOfferProducts />
+        </div>
 
         {/* Phase 6 Homepage Shop By Category Banner Grid Section */}
-        <ShopByCategory />
+        <div className="cv-auto">
+          <ShopByCategory />
+        </div>
 
         {/* Phase 7 Homepage Exclusive Toys Product Carousel Section */}
-        <ExclusiveToys />
+        <div className="cv-auto">
+          <ExclusiveToys />
+        </div>
 
         {/* Phase 8 Homepage Promotional Banner Section ("Let's get to know each other") */}
-        <AboutUsBanner />
+        <div className="cv-auto">
+          <AboutUsBanner />
+        </div>
 
         {/* Phase 9 Homepage Develop Your Child Skills Category Grid Section */}
-        <DevelopChildSkills />
+        <div className="cv-auto">
+          <DevelopChildSkills />
+        </div>
 
         {/* Phase 10 Homepage Newly Arrived Product Carousel Section */}
-        <NewlyArrivedProducts />
+        <div className="cv-auto">
+          <NewlyArrivedProducts />
+        </div>
 
         {/* Phase 10A Homepage Shop Craft Supplies Category Banner Section */}
-        <ShopCraftSupplies />
+        <div className="cv-auto">
+          <ShopCraftSupplies />
+        </div>
 
         {/* Phase 11 Homepage Shop Books by Age Category Section */}
-        <ShopBooksByAge />
+        <div className="cv-auto">
+          <ShopBooksByAge />
+        </div>
 
         {/* Phase 12 Homepage Shop Books by Type Category Section */}
-        <ShopBooksByType />
+        <div className="cv-auto">
+          <ShopBooksByType />
+        </div>
 
         {/* Phase 14 Homepage Trust Badges / Feature Icons Block */}
-        <TrustBadges />
+        <div className="cv-auto">
+          <TrustBadges />
+        </div>
       </main>
 
       {/* Phase 1 Completed Footer */}

@@ -157,6 +157,14 @@
   }
 }
 
+/* Below-the-fold sections: the browser skips layout/paint until they scroll near the viewport.
+   contain-intrinsic-size reserves space (and remembers the real height once rendered), so the
+   scrollbar and anchors don't jump. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Cards                                                               */
 /* ------------------------------------------------------------------ */

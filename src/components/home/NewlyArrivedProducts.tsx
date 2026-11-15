@@ -1,6 +1,7 @@
 import { inStockFirst } from '@/lib/product-utils';
 import { NEWLY_ARRIVED_PRODUCTS } from '@/data/products';
 import ProductCarousel from './ProductCarousel';
+import ProductCarouselItems from './ProductCarouselItems';
 
 const ITEMS = inStockFirst(NEWLY_ARRIVED_PRODUCTS);
 
@@ -11,7 +12,8 @@ export default function NewlyArrivedProducts() {
       title="Newly arrived"
       href="/collections/newly-arrived"
       accent="blue"
-      products={ITEMS}
-    />
+    >
+      <ProductCarouselItems products={ITEMS} />
+    </ProductCarousel>
   );
 }

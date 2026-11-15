@@ -1,6 +1,7 @@
 import { inStockFirst } from '@/lib/product-utils';
 import { EXCLUSIVE_TOYS_PRODUCTS } from '@/data/products';
 import ProductCarousel from './ProductCarousel';
+import ProductCarouselItems from './ProductCarouselItems';
 
 const ITEMS = inStockFirst(EXCLUSIVE_TOYS_PRODUCTS);
 
@@ -10,7 +11,8 @@ export default function ExclusiveToys() {
       title="Exclusive toys"
       href="/collections/exclusive-toys"
       accent="purple"
-      products={ITEMS}
-    />
+    >
+      <ProductCarouselItems products={ITEMS} />
+    </ProductCarousel>
   );
 }

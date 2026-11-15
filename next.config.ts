@@ -56,6 +56,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
+    // A shorter width ladder than the default (8 device sizes up to 3840px): fewer srcset
+    // entries per <img> keeps the HTML small, and larger candidates are never useful here.
+    deviceSizes: [360, 640, 828, 1080, 1440, 1920],
+    imageSizes: [64, 128, 256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
     // SVG optimisation has been a source of Next.js image-API vulnerabilities; keep it off.
     dangerouslyAllowSVG: false,
