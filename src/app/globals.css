@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+@theme {
+  --font-poppins: var(--font-poppins), 'Poppins', sans-serif;
+  --font-nunito: var(--font-nunito), 'Nunito Sans', sans-serif;
+
+  /* Design.md tokens exposed to Tailwind (bg-brand-yellow, text-navy-950, ...) */
+  --color-brand-yellow: #F6B900;
+  --color-brand-yellow-hover: #E5A900;
+  --color-brand-yellow-active: #CC9700;
+  --color-brand-yellow-light: #FFF3C4;
+  --color-brand-pink: #F52D91;
+  --color-brand-pink-dark: #C9196C;
+  --color-brand-pink-light: #FFE5F1;
+  --color-brand-blue: #36A9E1;
+  --color-brand-blue-light: #E4F5FF;
+  --color-brand-purple: #B985EF;
+  --color-brand-green: #36C98B;
+  --color-brand-orange: #FF9D42;
+  --color-ink-950: #172033;
+  --color-ink-900: #242A35;
+  --color-ink-700: #515B6B;
+  --color-ink-600: #687386;
+  --color-ink-300: #DCE1E8;
+  --color-ink-200: #EAEDEF;
+  --color-ink-100: #F5F7FA;
+  --color-footer: #102B57;
+}
+
+.font-poppins {
+  font-family: var(--font-poppins), 'Poppins', sans-serif !important;
+}
+
+@layer base {
+  :root {
+    --font-family-body: var(--font-nunito), 'Nunito Sans', system-ui, sans-serif;
+    --font-family-heading: var(--font-poppins), 'Poppins', sans-serif;
+
+    /* Colour tokens (Design.md §2) */
+    --color-primary: #F6B900;
+    --color-primary-hover: #E5A900;
+    --color-primary-light: #FFF3C4;
+    --color-secondary: #F52D91;
+    --color-blue: #36A9E1;
+    --color-neutral-950: #172033;
+    --color-neutral-900: #242A35;
+    --color-neutral-700: #515B6B;
+    --color-neutral-600: #687386;
+    --color-neutral-300: #DCE1E8;
+    --color-neutral-200: #EAEDEF;
+    --color-neutral-100: #F5F7FA;
+    --color-neutral-50: #FAFBFC;
+
+    /* Legacy aliases kept so existing pages keep working */
+    --color-text-primary: #172033;
+    --color-text-secondary: #687386;
+    --color-bg-main: #ffffff;
+    --color-bg-subtle: #FAFBFC;
+    --color-bg-boxed: #F5F7FA;
+    --color-border: #EAEDEF;
+    --color-sale-red: #E94343;
+    --color-accent-orange: #FF9D42;
+    --color-hot-red: #D92D36;
+    --color-warning-gold: #F6B900;
+    --color-error: #D92D36;
+
+    /* Radius (Design.md §6) */
+    --radius-card: 12px;
+    --radius-category: 16px;
+    --radius-hero: 20px;
+    --radius-button: 9999px;
+
+    /* Shadows (Design.md §7) */
+    --shadow-sm: 0 2px 6px rgba(20, 30, 50, .06);
+    --shadow-md: 0 4px 12px rgba(20, 30, 50, .08);
+    --shadow-lg: 0 8px 24px rgba(20, 30, 50, .10);
+
+    --container-max-width: 1440px;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-family-body);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+    color: var(--color-neutral-900);
+    background-color: var(--color-bg-main);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-family-heading);
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    line-height: 1.25;
+    color: var(--color-neutral-950);
+  }
+
+  /* Visible, accessible keyboard focus everywhere (WCAG 2.2 AA) */
+  :focus-visible {
+    outline: 2px solid #1877C9;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Custom classes live in the components layer so Tailwind utilities (hidden, px-8, h-12...) can override them. */
+@layer components {
+/* ------------------------------------------------------------------ */
+/* Layout helpers                                                      */
+/* ------------------------------------------------------------------ */
+.extrokids-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 1024px) {
+  .extrokids-container {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* Consistent section rhythm: 36px mobile / 56px desktop */
+.section-y {
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+@media (min-width: 768px) {
+  .section-y {
+    padding-top: 56px;
+    padding-bottom: 56px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Cards                                                               */
+/* ------------------------------------------------------------------ */
+.surface-card {
+  background: #fff;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.lift {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons (Design.md §9)                                              */
+/* ------------------------------------------------------------------ */
+.btn-yellow,
+.btn-primary-extrokids,
+.btn-secondary-extrokids,
+.btn-accent-extrokids {
+  font-family: var(--font-nunito), 'Nunito Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-button);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.btn-yellow,
+.btn-primary-extrokids {
+  background-color: #F6B900;
+  color: #172033;
+  border: 1px solid #F6B900;
+}
+
+.btn-yellow:hover,
+.btn-primary-extrokids:hover {
+  background-color: #E5A900;
+  border-color: #E5A900;
+  color: #172033;
+}
+
+.btn-yellow:active,
+.btn-primary-extrokids:active {
+  background-color: #CC9700;
+  border-color: #CC9700;
+}
+
+.btn-yellow:disabled,
+.btn-primary-extrokids:disabled {
+  background-color: #EAEDEF;
+  border-color: #EAEDEF;
+  color: #A8B0BC;
+  cursor: not-allowed;
+}
+
+.btn-secondary-extrokids {
+  background-color: #ffffff;
+  color: #172033;
+  border: 1px solid #DCE1E8;
+}
+
+.btn-secondary-extrokids:hover {
+  background-color: #F5F7FA;
+  color: #172033;
+  border-color: #DCE1E8;
+}
+
+.btn-accent-extrokids {
+  background-color: #F52D91;
+  color: #ffffff;
+  border: 1px solid #F52D91;
+}
+
+.btn-accent-extrokids:hover {
+  background-color: #D91D79;
+  border-color: #D91D79;
+}
+
+/* ------------------------------------------------------------------ */
+/* Carousel arrows                                                     */
+/* ------------------------------------------------------------------ */
+.carousel-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 1px solid var(--color-neutral-300);
+  box-shadow: var(--shadow-md);
+  color: var(--color-neutral-950);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.carousel-arrow:hover {
+  background: #F6B900;
+  border-color: #F6B900;
+}
+}
+
+/* Announcement bar: a slow light sweep that crosses the bar. */
+@keyframes announcement-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
+  10% { opacity: 1; }
+  45% { transform: translateX(420%) skewX(-20deg); opacity: 1; }
+  55%, 100% { transform: translateX(420%) skewX(-20deg); opacity: 0; }
+}
+
+.announcement-shine {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  animation: announcement-shine 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-shine {
+    animation: none;
+    display: none;
+  }
+}
