@@ -8,6 +8,8 @@ interface ProductCardProps {
   product: Product;
   /** Render the second (hover) image. Off for the homepage carousels to keep the DOM and HTML light. */
   hoverSwap?: boolean;
+  /** First-row cards on listing pages: load eagerly at high priority (they are the LCP candidates). */
+  eager?: boolean;
 }
 
 const rs = (n: number) => `Rs. ${n.toLocaleString('en-PK')}`;
@@ -19,8 +21,8 @@ const IMAGE_SIZES = '(min-width: 1280px) 260px, (min-width: 768px) 220px, 180px'
  * deliberately not the <Image> component: that is a client component and would hydrate once
  * per image. Static markup costs nothing at runtime.
  */
-function CardImage({ src, className }: { src: string; className: string }) {
-  const { props } = getImageProps({ src, alt: '', fill: true, sizes: IMAGE_SIZES });
+function CardImage({ src, className, eager = false }: { src: string; className: string; eager?: boolean }) {
+  const { props } = getImageProps({ src, alt: '', fill: true, sizes: IMAGE_SIZES, priority: eager });
   // eslint-disable-next-line @next/next/no-img-element
   return <img {...props} className={className} />;
 }
@@ -29,7 +31,7 @@ function CardImage({ src, className }: { src: string; className: string }) {
  * Server component. Only the wishlist and add-to-cart buttons are client islands
  * (see ProductCardActions); the hover image swap is pure CSS.
  */
-export default function ProductCard({ product, hoverSwap = true }: ProductCardProps) {
+export default function ProductCard({ product, hoverSwap = true, eager = false }: ProductCardProps) {
   const hoverImage = hoverSwap ? product.hoverImage : undefined;
   const isOutOfStock = product.stockStatus === 'outofstock';
   const productUrl = `/products/${product.slug || product.id}`;
@@ -65,6 +67,7 @@ export default function ProductCard({ product, hoverSwap = true }: ProductCardPr
 
           <Link href={productUrl} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
             <CardImage
+              eager={eager}
               src={product.image.src}
               className={`absolute inset-0 h-full w-full object-contain p-2 transition-opacity duration-200 ${
                 hoverImage ? 'group-hover:opacity-0' : ''

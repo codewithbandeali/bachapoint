@@ -328,7 +328,7 @@ function CollectionInner({ slug }: { slug: string }) {
                 </div>
               ) : (
                 <div className={`grid gap-3 md:gap-4 ${gridClass}`}>
-                  {pageItems.map(product => <ProductCard key={product.id} product={product} />)}
+                  {pageItems.map((product, i) => <ProductCard key={product.id} product={product} eager={i < 4} />)}
                 </div>
               )}
 

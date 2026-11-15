@@ -2,11 +2,12 @@
 const fs = require('fs');
 const label = process.argv[2];
 const rows = [];
+const v0 = j => j.audits?.['cumulative-layout-shift']?.numericValue === undefined;
 for (const page of ['home', 'collection', 'product']) for (const form of ['mobile', 'desktop']) {
   const f = `perf/lh-raw/${label}-${page}-${form}.json`;
   if (!fs.existsSync(f)) continue;
   const j = JSON.parse(fs.readFileSync(f, 'utf8'));
-  if (!j.audits) { rows.push(`| ${page} | ${form} | run failed | | | | | | | |`); continue; }
+  if (!j.audits || j.runtimeError || v0(j)) { rows.push(`| ${page} | ${form} | run failed | | | | | | | |`); continue; }
   const a = j.audits, v = k => a[k]?.numericValue;
   const s = ms => (ms / 1000).toFixed(2) + 's';
   const reqs = a['network-requests']?.details?.items?.length ?? '?';
