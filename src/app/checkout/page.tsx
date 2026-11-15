@@ -8,16 +8,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Banknote,
-  Check,
   CheckCircle2,
   ChevronRight,
-  CreditCard,
   Gift,
   Home,
   Lock,
   Mail,
   MapPin,
-  PackageCheck,
   Phone,
   ShieldCheck,
   ShoppingBag,
@@ -25,7 +22,6 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { useCart } from '@/context/CartContext';
@@ -34,7 +30,6 @@ import { CITIES, PK_MOBILE_RE, PROVINCES, normalisePkPhone } from '@/lib/locatio
 type PaymentMethod = 'cod' | 'bank_deposit'; // only methods that really work today
 type BillingType = 'same' | 'different';
 type DeliverySpeed = 'standard' | 'express';
-type CheckoutStep = 'shipping' | 'payment' | 'review';
 
 type CheckoutForm = {
   fullName: string;
@@ -95,19 +90,12 @@ const initialBillingForm: BillingForm = {
 
 const cityOptions = CITIES;
 
-const stepDetails: Array<{ id: CheckoutStep; label: string; Icon: LucideIcon }> = [
-  { id: 'shipping', label: 'Delivery', Icon: Truck },
-  { id: 'payment', label: 'Payment', Icon: CreditCard },
-  { id: 'review', label: 'Review', Icon: PackageCheck },
-];
-
 function formatCurrency(amount: number) {
   return `Rs. ${amount.toLocaleString('en-PK')}.00`;
 }
 
 export default function CheckoutPage() {
   const { cartItems, isLoaded, subtotal, totalQuantity, clearCart } = useCart();
-  const [currentStep, setCurrentStep] = useState<CheckoutStep>('shipping');
   const [formData, setFormData] = useState<CheckoutForm>(initialForm);
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
   
@@ -137,8 +125,6 @@ export default function CheckoutPage() {
     cod: 'Cash on Delivery (COD)',
     bank_deposit: 'Bank Deposit (5% OFF)',
   };
-
-  const activeStepIndex = stepDetails.findIndex((step) => step.id === currentStep);
 
   const deliveryOptions = useMemo(
     () => [
@@ -205,36 +191,30 @@ export default function CheckoutPage() {
     return Object.keys(nextBillingErrors).length === 0;
   };
 
-  const goToNextStep = () => {
-    if (currentStep === 'shipping') {
-      if (!validateShipping()) return;
-      setCurrentStep('payment');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (currentStep === 'payment') {
-      if (!validateBilling()) return;
-      setCurrentStep('review');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const goToPreviousStep = () => {
-    if (currentStep === 'payment') {
-      setCurrentStep('shipping');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (currentStep === 'review') {
-      setCurrentStep('payment');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+  // One-page checkout: when something is invalid, bring the visitor to the first problem field.
+  const focusFirstError = (sectionId: string) => {
+    // Wait a tick so the error styling from the state update above is in the DOM.
+    window.setTimeout(() => {
+      const section = document.getElementById(sectionId);
+      const field = section?.querySelector<HTMLElement>(
+        'input[class*="border-[#e95144]"], select[class*="border-[#e95144]"], textarea[class*="border-[#e95144]"]'
+      );
+      const target = field ?? section;
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+    }, 60);
   };
 
   const handlePlaceOrder = async () => {
     if (isProcessing || submittingRef.current) return;
-    if (!validateShipping()) {
-      setCurrentStep('shipping');
+    const shippingOk = validateShipping();
+    const billingOk = validateBilling();
+    if (!shippingOk) {
+      focusFirstError('checkout-shipping');
       return;
     }
-    if (!validateBilling()) {
-      setCurrentStep('payment');
+    if (!billingOk) {
+      focusFirstError('checkout-payment');
       return;
     }
 
@@ -274,7 +254,7 @@ export default function CheckoutPage() {
           for (const key of shippingKeys) if (fields[key]) shippingErrors[key] = fields[key];
           if (Object.keys(shippingErrors).length > 0) {
             setFormErrors(shippingErrors);
-            setCurrentStep('shipping');
+            focusFirstError('checkout-shipping');
           }
           setSubmitError(fields.items || 'Please check the highlighted details and try again.');
         } else if (response.status === 429) {
@@ -501,72 +481,12 @@ export default function CheckoutPage() {
             <span className="text-[#232323] font-semibold">Secure Checkout</span>
           </nav>
 
-          {/* Stepper Wizard Header */}
-          <div className="bg-white rounded-2xl border border-[#dcecf5] p-4 sm:p-6 mb-8 shadow-sm">
-            <div className="flex items-center justify-between max-w-xl mx-auto">
-              {stepDetails.map((step, index) => {
-                const isComplete = index < activeStepIndex;
-                const isActive = index === activeStepIndex;
-                return (
-                  <React.Fragment key={step.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (index < activeStepIndex) {
-                          setCurrentStep(step.id);
-                        }
-                      }}
-                      className={`flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
-                        index <= activeStepIndex ? 'opacity-100' : 'opacity-40'
-                      }`}
-                    >
-                      <div
-                        className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-sm sm:text-base font-bold transition-all duration-300 ${
-                          isComplete
-                            ? 'bg-[#F6B900] text-[#172033] shadow-md'
-                            : isActive
-                              ? 'bg-[#F6B900] text-[#172033] shadow-lg ring-4 ring-[#F6B900]/30 scale-105'
-                              : 'bg-[#f0f4f8] text-[#888888]'
-                        }`}
-                      >
-                        {isComplete ? (
-                          <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />
-                        ) : (
-                          <step.Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-                        )}
-                      </div>
-                      <span
-                        className={`text-[12px] sm:text-[13px] font-bold ${
-                          isActive ? 'text-[#1877C9]' : isComplete ? 'text-[#232323]' : 'text-[#999999]'
-                        }`}
-                      >
-                        {step.label}
-                      </span>
-                    </button>
-                    {index < stepDetails.length - 1 && (
-                      <div className="flex-1 mx-2 sm:mx-4">
-                        <div className="h-1 rounded-full bg-[#e8eff5] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full bg-[#F6B900] transition-all duration-500 ${
-                              isComplete ? 'w-full' : 'w-0'
-                            }`}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-            {/* ── LEFT COLUMN: MAIN STEPS ── */}
+            {/* ── LEFT COLUMN: DELIVERY + PAYMENT ── */}
             <div className="lg:col-span-7 xl:col-span-8 space-y-6">
 
-              {/* STEP 1: DELIVERY / SHIPPING DETAILS */}
-              {currentStep === 'shipping' && (
-                <section className="bg-white rounded-2xl border border-[#dcecf5] shadow-sm overflow-hidden">
+              {/* 1. DELIVERY / SHIPPING DETAILS */}
+              <section id="checkout-shipping" className="scroll-mt-24 bg-white rounded-2xl border border-[#dcecf5] shadow-sm overflow-hidden">
                   <div className="bg-[#102B57] px-5 sm:px-6 py-4 flex items-center justify-between text-white">
                     <div>
                       <h2 className="text-white text-sm sm:text-base font-extrabold flex items-center gap-2">
@@ -576,9 +496,6 @@ export default function CheckoutPage() {
                         Please provide your full address for doorstep delivery in Pakistan.
                       </p>
                     </div>
-                    <span className="text-[13px] font-bold bg-white/20 px-2.5 py-1 rounded-full">
-                      Step 1 of 3
-                    </span>
                   </div>
 
                   <div className="p-5 sm:p-7 space-y-5">
@@ -833,31 +750,11 @@ export default function CheckoutPage() {
                       </div>
                     </div>
 
-                    {/* Blue Buttons Row */}
-                    <div className="pt-4 border-t border-[#f0f4f8] flex flex-col-reverse sm:flex-row gap-3">
-                      <Link
-                        href="/cart"
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#d5eaf5] bg-white hover:border-[#1877C9] hover:bg-[#f0f9ff] text-[#475569] hover:text-[#1877C9] py-3.5 px-6 text-[13px] font-bold transition-all duration-200 cursor-pointer text-center"
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to Cart
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={goToNextStep}
-                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#F6B900] hover:bg-[#E5A900] active:bg-[#CC9700] text-[#172033] py-3.5 px-6 text-[13px] sm:text-sm font-bold shadow-lg shadow-[#F6B900]/25 hover:shadow-xl hover:shadow-[#F6B900]/35 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
-                      >
-                        Continue to Payment
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
                   </div>
-                </section>
-              )}
+              </section>
 
-              {/* STEP 2: PAYMENT & BILLING ADDRESS (MATCHING USER SCREENSHOT) */}
-              {currentStep === 'payment' && (
-                <div className="space-y-6">
+              {/* 2. PAYMENT & BILLING ADDRESS */}
+              <div id="checkout-payment" className="scroll-mt-24 space-y-6">
                   {/* ── 1. PAYMENT ACCORDION CONTAINER ── */}
                   <div className="bg-white rounded-2xl border border-[#dcecf5] shadow-sm p-5 sm:p-7">
                     <div className="mb-4">
@@ -1105,163 +1002,30 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  {/* Blue Buttons Row */}
-                  <div className="pt-2 flex flex-col-reverse sm:flex-row gap-3">
-                    <button
-                      type="button"
-                      onClick={goToPreviousStep}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#d5eaf5] bg-white hover:border-[#1877C9] hover:bg-[#f0f9ff] text-[#475569] hover:text-[#1877C9] py-3.5 px-6 text-[13px] font-bold transition-all duration-200 cursor-pointer"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      Back to Delivery
-                    </button>
-                    <button
-                      type="button"
-                      onClick={goToNextStep}
-                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#F6B900] hover:bg-[#E5A900] active:bg-[#CC9700] text-[#172033] py-3.5 px-6 text-[13px] sm:text-sm font-bold shadow-lg shadow-[#F6B900]/25 hover:shadow-xl hover:shadow-[#F6B900]/35 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
-                    >
-                      Review Order
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 3: REVIEW & PLACE ORDER */}
-              {currentStep === 'review' && (
-                <section className="space-y-5">
-                  {/* Shipping Review Tile */}
-                  <div className="bg-white rounded-2xl border border-[#dcecf5] shadow-sm overflow-hidden">
-                    <div className="flex items-center justify-between px-5 py-3.5 bg-[#f8fbfe] border-b border-[#e8eff5]">
-                      <h3 className="text-[13px] font-extrabold text-[#232323] flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-[#1877C9]" /> Shipping Address
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setCurrentStep('shipping')}
-                        className="text-[13px] font-bold text-[#1877C9] hover:underline cursor-pointer "
-                      >
-                        Edit
-                      </button>
-                    </div>
-                    <div className="p-5 text-[13px] sm:text-sm text-[#555555] space-y-1 leading-relaxed">
-                      <p className="font-bold text-[#232323]">{formData.fullName}</p>
-                      <p>{formData.address}</p>
-                      <p>{formData.city}{formData.postalCode ? `, ${formData.postalCode}` : ''}</p>
-                      <p className="text-[#1877C9] font-semibold">{formData.phone}</p>
-                      {formData.email && <p className="text-[13px] text-[#888888]">{formData.email}</p>}
-                    </div>
-                  </div>
-
-                  {/* Payment & Billing Review Tile */}
-                  <div className="bg-white rounded-2xl border border-[#dcecf5] shadow-sm overflow-hidden">
-                    <div className="flex items-center justify-between px-5 py-3.5 bg-[#f8fbfe] border-b border-[#e8eff5]">
-                      <h3 className="text-[13px] font-extrabold text-[#232323] flex items-center gap-2">
-                        <CreditCard className="w-4 h-4 text-[#1877C9]" /> Payment & Billing Details
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setCurrentStep('payment')}
-                        className="text-[13px] font-bold text-[#1877C9] hover:underline cursor-pointer "
-                      >
-                        Change
-                      </button>
-                    </div>
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-center justify-between flex-wrap gap-4">
-                        <div>
-                          <p className="text-[13px] text-[#888888]">Payment Method</p>
-                          <p className="text-sm font-bold text-[#232323]">{paymentLabels[paymentMethod]}</p>
-                        </div>
-                        <span className="text-[13px] font-semibold bg-[#e0f6fc] text-[#1877C9] px-3 py-1 rounded-full border border-[#b8e8f8]">
-                          {deliverySpeed === 'express' ? 'Express Priority Dispatch' : 'Standard 2-4 Days'}
-                        </span>
-                      </div>
-
-                      <div className="pt-2 border-t border-[#f0f4f8] text-[13px] text-[#555555]">
-                        <p className="text-[13px] font-bold text-[#888888] ">Billing Address</p>
-                        <p className="mt-0.5">
-                          {billingType === 'same'
-                            ? 'Same as shipping address'
-                            : `${billingForm.fullName}, ${billingForm.address}, ${billingForm.city}${billingForm.postalCode ? ` (${billingForm.postalCode})` : ''}`}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Items in Order */}
-                  <div className="bg-white rounded-2xl border border-[#dcecf5] shadow-sm overflow-hidden">
-                    <div className="px-5 py-3.5 bg-[#f8fbfe] border-b border-[#e8eff5]">
-                      <h3 className="text-[13px] font-extrabold text-[#232323] flex items-center gap-2">
-                        <ShoppingBag className="w-4 h-4 text-[#1877C9]" /> Ordered Products ({totalQuantity})
-                      </h3>
-                    </div>
-                    <div className="divide-y divide-[#f0f4f8]">
-                      {cartItems.map((item, index) => {
-                        const itemUnitPrice = item.product.price + (item.giftOptions?.giftPrice || 0);
-                        return (
-                          <div key={`${item.product.id}-${index}`} className="p-4 flex items-center gap-3.5">
-                            <div className="relative w-14 h-14 bg-[#fafafa] border border-[#e8eff5] rounded-xl overflow-hidden shrink-0">
-                              <Image
-                                src={item.product.image.src}
-                                alt={item.product.name}
-                                fill
-                                sizes="56px"
-                                className="object-contain p-1.5"
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[13px] sm:text-sm font-bold text-[#232323] line-clamp-1">{item.product.name}</p>
-                              <p className="text-[13px] text-[#888888] mt-0.5">Quantity: {item.quantity}</p>
-                              {item.giftOptions && (item.giftOptions.giftWrap || item.giftOptions.giftCard) && (
-                                <div className="flex gap-1.5 mt-1">
-                                  {item.giftOptions.giftWrap && (
-                                    <span className="text-[13px] bg-[#fff0f3] text-[#f43f5e] px-2 py-0.5 rounded font-bold">
-                                      🎁 Gift Wrapped
-                                    </span>
-                                  )}
-                                  {item.giftOptions.giftCard && (
-                                    <span className="text-[13px] bg-[#e0f2fe] text-[#0284c7] px-2 py-0.5 rounded font-bold">
-                                      💌 Greeting Card
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                            <span className="text-[13px] sm:text-sm font-extrabold text-[#232323] shrink-0">
-                              {formatCurrency(itemUnitPrice * item.quantity)}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
                   {submitError && (
                     <div role="alert" className="rounded-xl border border-[#F5B5B8] bg-[#FFF1F2] px-4 py-3 text-[14px] font-semibold text-[#B4232A]">
                       {submitError}
                     </div>
                   )}
 
-                  {/* Final Place Order Buttons */}
-                  <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={goToPreviousStep}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#d5eaf5] bg-white hover:border-[#1877C9] hover:bg-[#f0f9ff] text-[#475569] hover:text-[#1877C9] py-4 px-6 text-[13px] font-bold transition-all duration-200 cursor-pointer"
+                  {/* Place order: the single, final action */}
+                  <div className="flex flex-col-reverse sm:flex-row gap-3">
+                    <Link
+                      href="/cart"
+                      className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 border-[#d5eaf5] bg-white hover:border-[#1877C9] hover:bg-[#f0f9ff] text-[#475569] hover:text-[#1877C9] py-4 px-6 text-[13px] font-bold transition-all duration-200 cursor-pointer text-center"
                     >
                       <ArrowLeft className="w-4 h-4" />
-                      Back to Payment
-                    </button>
+                      Back to Cart
+                    </Link>
                     <button
                       type="button"
                       onClick={handlePlaceOrder}
                       disabled={isProcessing}
-                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#F6B900] hover:bg-[#E5A900] active:bg-[#CC9700] text-[#172033] disabled:bg-[#EAEDEF] disabled:text-[#A8B0BC] py-4 px-8 text-sm sm:text-base font-extrabold shadow-lg shadow-[#F6B900]/30 hover:shadow-xl hover:shadow-[#F6B900]/40 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer disabled:cursor-not-allowed"
+                      className="flex-1 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F6B900] hover:bg-[#E5A900] active:bg-[#CC9700] text-[#172033] disabled:bg-[#EAEDEF] disabled:text-[#A8B0BC] py-4 px-8 text-sm sm:text-base font-extrabold shadow-lg shadow-[#F6B900]/30 hover:shadow-xl hover:shadow-[#F6B900]/40 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer disabled:cursor-not-allowed"
                     >
                       {isProcessing ? (
                         <>
-                          <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span className="w-5 h-5 border-2 border-[#172033]/30 border-t-[#172033] rounded-full animate-spin" />
                           Processing Order...
                         </>
                       ) : (
@@ -1272,8 +1036,7 @@ export default function CheckoutPage() {
                       )}
                     </button>
                   </div>
-                </section>
-              )}
+                </div>
             </div>
 
             {/* ── RIGHT COLUMN: STICKY ORDER SUMMARY ── */}
