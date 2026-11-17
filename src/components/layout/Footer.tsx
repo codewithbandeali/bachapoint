@@ -5,6 +5,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Facebook, Instagram, Youtube, CheckCircle2, type LucideIcon } from 'lucide-react';
 
+const PAYMENT_CARDS = [
+  { name: 'Visa', src: '/assets/images/payments/visa.svg' },
+  { name: 'Mastercard', src: '/assets/images/payments/mastercard.svg' },
+  { name: 'American Express', src: '/assets/images/payments/amex.svg' },
+] as const;
+
 const SOCIALS: { label: string; href: string; Icon: LucideIcon }[] = [
   { label: 'Facebook', href: 'https://facebook.com', Icon: Facebook },
   { label: 'Instagram', href: 'https://instagram.com', Icon: Instagram },
@@ -190,11 +196,22 @@ export default function Footer() {
               </p>
             </div>
 
-            {/* Accepted payment methods (only what is actually available) */}
-            <ul className="flex items-center gap-2 text-[13px] font-bold">
-              <li className="rounded-full bg-black/10 px-3 py-1 text-black">Cash on Delivery</li>
-              <li className="rounded-full bg-black/10 px-3 py-1 text-black">Bank deposit</li>
-            </ul>
+            {/* Accepted payment methods */}
+            <div className="flex flex-col items-center gap-3 sm:items-end">
+              <ul className="flex flex-wrap items-center justify-center gap-2 text-[13px] font-bold sm:justify-end">
+                <li className="rounded-full bg-black/10 px-3 py-1 text-black">Cash on Delivery</li>
+                <li className="rounded-full bg-black/10 px-3 py-1 text-black">Bank deposit</li>
+              </ul>
+              <ul aria-label="Accepted credit and debit cards" className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+                {PAYMENT_CARDS.map(card => (
+                  <li key={card.name} className="flex h-[34px] w-[54px] items-center justify-center overflow-hidden rounded-[6px] bg-white shadow-sm">
+                    {/* Plain <img>: static SVG logos, hosted on this domain (the CSP only allows same-origin images) */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={card.src} alt={card.name} width={54} height={34} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </div>
