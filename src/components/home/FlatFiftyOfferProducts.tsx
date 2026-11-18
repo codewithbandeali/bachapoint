@@ -1,21 +1,24 @@
 import { inStockFirst, maxDiscount } from '@/lib/product-utils';
 import { FLAT_50_OFFER_PRODUCTS } from '@/data/products';
+import { withLive } from '@/lib/woocommerce';
 import ProductCarousel from './ProductCarousel';
 import ProductCarouselItems from './ProductCarouselItems';
 
-const ITEMS = inStockFirst(FLAT_50_OFFER_PRODUCTS);
-const TOP_DISCOUNT = maxDiscount(ITEMS);
-const HEADING = TOP_DISCOUNT > 0 ? `Up to ${TOP_DISCOUNT}% off` : 'Special offers';
+const BASE = FLAT_50_OFFER_PRODUCTS;
 
-export default function FlatFiftyOfferProducts() {
+export default async function FlatFiftyOfferProducts() {
+  // Live WooCommerce price/stock layered on the built-in catalogue; in-stock products lead.
+  const items = inStockFirst(await withLive(BASE));
+  const topDiscount = maxDiscount(items);
+  const heading = topDiscount > 0 ? `Up to ${topDiscount}% off` : 'Special offers';
   return (
     <ProductCarousel
       sectionId="flat-fifty-offer"
-      title={HEADING}
+      title={heading}
       href="/collections/flat-50-offer"
       accent="pink"
     >
-      <ProductCarouselItems products={ITEMS} />
+      <ProductCarouselItems products={items} />
     </ProductCarousel>
   );
 }

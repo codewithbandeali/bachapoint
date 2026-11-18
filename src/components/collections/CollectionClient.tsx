@@ -7,7 +7,7 @@ import { ArrowUpDown, Banknote, ChevronLeft, ChevronRight, Instagram, SlidersHor
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/home/ProductCard';
-import { BUDGET_BANDS, SORT_OPTIONS, getCollection, type SortKey } from '@/lib/collections';
+import { BUDGET_BANDS, SORT_OPTIONS, type CollectionDef, type SortKey } from '@/lib/collections';
 import { discountPercent, inStockFirst, isInStock } from '@/lib/product-utils';
 
 const PER_PAGE_OPTIONS = [12, 24, 36, 48];
@@ -25,20 +25,19 @@ const toInt = (v: string | null, fallback: number) => {
   return Number.isFinite(n) ? n : fallback;
 };
 
-export default function CollectionClient({ slug }: { slug: string }) {
+export default function CollectionClient({ slug, collection }: { slug: string; collection: CollectionDef }) {
   return (
     <Suspense fallback={null}>
-      <CollectionInner slug={slug} />
+      <CollectionInner slug={slug} collection={collection} />
     </Suspense>
   );
 }
 
-function CollectionInner({ slug }: { slug: string }) {
+function CollectionInner({ slug, collection }: { slug: string; collection: CollectionDef }) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
 
-  const collection = useMemo(() => getCollection(slug), [slug]);
   const products = collection.products;
 
   // ---------- facets that exist in the data ----------

@@ -58,22 +58,29 @@ import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import CartDrawer from '@/components/common/CartDrawer';
 import WhatsAppWidget from '@/components/common/WhatsAppWidget';
+import { LiveCatalogProvider } from '@/context/LiveCatalogContext';
+import { getLiveOverlay } from '@/lib/woocommerce';
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Live WooCommerce prices/stock (cached 5 min; empty if WordPress is unreachable -> built-in data).
+  const overlay = await getLiveOverlay();
+
   return (
     <html lang="en" className={`${poppins.variable} ${nunito.variable}`} suppressHydrationWarning>
       <body className="antialiased bg-white text-[#232323] min-h-screen flex flex-col" suppressHydrationWarning>
-        <CartProvider>
-          <WishlistProvider>
-            {children}
-            <CartDrawer />
-            <WhatsAppWidget />
-          </WishlistProvider>
-        </CartProvider>
+        <LiveCatalogProvider overlay={overlay}>
+          <CartProvider>
+            <WishlistProvider>
+              {children}
+              <CartDrawer />
+              <WhatsAppWidget />
+            </WishlistProvider>
+          </CartProvider>
+        </LiveCatalogProvider>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import type { Product } from '@/types';
 import { findProductById, GIFT_CARD_PRICE, GIFT_WRAP_PRICE, MAX_GIFT_NOTE_LENGTH, MAX_QTY_PER_LINE } from '@/lib/catalog';
 import { CITIES, PK_MOBILE_RE, PROVINCES, normalisePkPhone } from '@/lib/locations';
 import {
@@ -13,6 +14,8 @@ export interface OrderLine {
   id: string;
   name: string;
   sku?: string;
+  /** WooCommerce product id (present when the live catalogue was reachable). */
+  wcId?: number;
   unitPrice: number;
   quantity: number;
   giftWrap: boolean;
@@ -54,7 +57,11 @@ export function cleanPhone(value: unknown): string {
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const POSTAL_RE = /^\d{4,6}$/;
 
-export function validateOrder(input: unknown): ValidationResult {
+/**
+ * `lookup` resolves a cart id to a trusted product. The orders API passes one with live
+ * WooCommerce prices/stock layered on; the default is the built-in catalogue.
+ */
+export function validateOrder(input: unknown, lookup: (id: unknown) => Product | undefined = findProductById): ValidationResult {
   const errors: Record<string, string> = {};
   if (!isObj(input)) return { ok: false, errors: { _: 'Invalid request.' } };
 
@@ -111,7 +118,7 @@ export function validateOrder(input: unknown): ValidationResult {
   } else {
     for (const raw of input.items) {
       if (!isObj(raw)) { errors.items = 'Invalid cart item.'; break; }
-      const product = findProductById(raw.id);
+      const product = lookup(raw.id);
       if (!product) { errors.items = 'A product in your cart is no longer available.'; break; }
       if (product.stockStatus !== 'instock') { errors.items = `"${product.name}" is out of stock.`; break; }
       const quantity = Number(raw.quantity);
@@ -127,6 +134,7 @@ export function validateOrder(input: unknown): ValidationResult {
         id: String(product.id),
         name: product.name,
         sku: product.sku,
+        wcId: product.wcId,
         unitPrice,
         quantity,
         giftWrap,

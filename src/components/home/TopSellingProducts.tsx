@@ -1,12 +1,14 @@
 import { inStockFirst } from '@/lib/product-utils';
 import { TOP_SELLING_PRODUCTS } from '@/data/products';
+import { withLive } from '@/lib/woocommerce';
 import ProductCarousel from './ProductCarousel';
 import ProductCarouselItems from './ProductCarouselItems';
 
-// In-stock products lead each section; out-of-stock ones are kept but pushed to the end.
-const ITEMS = inStockFirst(TOP_SELLING_PRODUCTS);
+const BASE = TOP_SELLING_PRODUCTS;
 
-export default function TopSellingProducts() {
+export default async function TopSellingProducts() {
+  // Live WooCommerce price/stock layered on the built-in catalogue; in-stock products lead.
+  const items = inStockFirst(await withLive(BASE));
   return (
     <ProductCarousel
       sectionId="top-selling-toys"
@@ -14,7 +16,7 @@ export default function TopSellingProducts() {
       href="/collections/top-selling-toys"
       accent="yellow"
     >
-      <ProductCarouselItems products={ITEMS} />
+      <ProductCarouselItems products={items} />
     </ProductCarousel>
   );
 }

@@ -43,6 +43,8 @@ export interface Product {
   sku?: string;
   isNew?: boolean;
   vendor?: string;
+  /** WooCommerce product id, filled in from the live WordPress catalogue when it is reachable. */
+  wcId?: number;
   badge?: string;
   /** Optional tags used by collection filters; filters stay hidden until products carry them. */
   ageGroups?: ('infant' | 'toddler' | 'pre-schooler' | 'school-aged' | 'adolescent')[];

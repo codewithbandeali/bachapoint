@@ -1,7 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { Product } from '@/types';
+import { useLiveCatalog } from '@/context/LiveCatalogContext';
 import { findProductById } from '@/lib/catalog';
 
 interface WishlistContextType {
@@ -34,7 +35,9 @@ function sanitizeWishlist(raw: unknown): Product[] {
 }
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const [wishlistProducts, setWishlistProducts] = useState<Product[]>([]);
+  const { applyAll } = useLiveCatalog();
+  const [savedProducts, setWishlistProducts] = useState<Product[]>([]);
+  const wishlistProducts = useMemo(() => applyAll(savedProducts), [savedProducts, applyAll]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -54,11 +57,11 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     if (!isLoaded) return; // never overwrite saved data before it has been read
     try {
       // Persist ids only; there is no reason to store (or trust) full product objects.
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlistProducts.map(p => ({ id: p.id }))));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProducts.map(p => ({ id: p.id }))));
     } catch {
       // Storage full/blocked: wishlist still works for this session.
     }
-  }, [wishlistProducts, isLoaded]);
+  }, [savedProducts, isLoaded]);
 
   const toggleWishlist = (product: Product) => {
     setWishlistProducts(prev => {

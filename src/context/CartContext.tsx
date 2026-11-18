@@ -1,7 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { Product } from '@/types';
+import { useLiveCatalog } from '@/context/LiveCatalogContext';
 import {
   findProductById,
   GIFT_CARD_PRICE,
@@ -84,7 +85,11 @@ function sanitizeCart(raw: unknown): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const { apply } = useLiveCatalog();
+  // The saved cart holds ids + quantities; the product data shown (and charged) is always the
+  // current WooCommerce price/stock layered on top.
+  const [savedItems, setCartItems] = useState<CartItem[]>([]);
+  const cartItems = useMemo(() => savedItems.map(item => ({ ...item, product: apply(item.product) })), [savedItems, apply]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
@@ -106,11 +111,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cartItems));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedItems));
     } catch {
       // Storage full/blocked: the cart still works for this session.
     }
-  }, [cartItems, isLoaded]);
+  }, [savedItems, isLoaded]);
 
   const addToCart = (
     product: Product,

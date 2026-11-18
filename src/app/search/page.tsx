@@ -8,11 +8,13 @@ import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/home/ProductCard';
 import { ALL_PRODUCTS } from '@/lib/catalog';
 import { inStockFirst } from '@/lib/product-utils';
+import { useLiveCatalog } from '@/context/LiveCatalogContext';
 
 const MAX_QUERY_LENGTH = 100;
 
 export default function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   const resolvedParams = use(searchParams);
+  const { applyAll } = useLiveCatalog();
 
   // ?q can arrive as an array (?q=a&q=b): always normalise to a bounded string.
   const rawQuery = Array.isArray(resolvedParams.q) ? resolvedParams.q[0] : resolvedParams.q;
@@ -20,12 +22,12 @@ export default function SearchPage({ searchParams }: { searchParams: Promise<{ q
 
   const searchResults = useMemo(() => {
     const seen = new Set<string>();
-    const unique = ALL_PRODUCTS.filter(p => (seen.has(String(p.id)) ? false : (seen.add(String(p.id)), true)));
+    const unique = applyAll(ALL_PRODUCTS.filter(p => (seen.has(String(p.id)) ? false : (seen.add(String(p.id)), true))));
     if (!query) return inStockFirst(unique);
     const q = query.toLowerCase();
     // In-stock matches first; out-of-stock ones are kept but pushed to the end.
     return inStockFirst(unique.filter(p => p.name.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q)));
-  }, [query]);
+  }, [query, applyAll]);
 
   return (
     <div className="flex min-h-screen flex-col bg-white">

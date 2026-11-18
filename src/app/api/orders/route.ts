@@ -4,6 +4,9 @@ import { validateOrder } from '@/lib/order';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { isSameOrigin, json, readJson } from '@/lib/api-guard';
 import { deliverToWebhook } from '@/lib/webhook';
+import { createWooOrder, getLiveOverlayForSkus, isWooOrderingConfigured } from '@/lib/woocommerce';
+import { applyLive } from '@/lib/live';
+import { findProductById } from '@/lib/catalog';
 import { SITE_URL } from '@/lib/site';
 
 export const runtime = 'nodejs';
@@ -41,24 +44,50 @@ export async function POST(req: NextRequest) {
     return json({ ok: true, orderId: newOrderId() });
   }
 
-  const result = validateOrder(input);
+  // Prices and stock come from WooCommerce, fetched fresh for every order (never from the cache).
+  // If WordPress is unreachable this is empty and the built-in catalogue prices are used.
+  const orderedSkus = Array.isArray((input as { items?: unknown })?.items)
+    ? [...new Set(((input as { items: unknown[] }).items)
+        .map(item => (typeof item === 'object' && item !== null ? findProductById((item as { id?: unknown }).id)?.sku : undefined))
+        .filter((sku): sku is string => Boolean(sku)))]
+    : [];
+  const live = await getLiveOverlayForSkus(orderedSkus);
+  const result = validateOrder(input, id => {
+    const product = findProductById(id);
+    return product ? applyLive(product, live) : undefined;
+  });
   if (!result.ok) return json({ ok: false, error: 'validation_failed', fields: result.errors }, 422);
 
   const { order } = result;
-  const orderId = newOrderId();
+  let orderId = newOrderId();
 
-  const delivered = await deliverToWebhook(
-    process.env.ORDER_WEBHOOK_URL,
-    process.env.ORDER_WEBHOOK_SECRET,
-    { orderId, createdAt: new Date().toISOString(), site: SITE_URL, ...order },
-    'orders',
-  );
-  // Never confirm an order that nothing will store.
-  if (!delivered) return json({ ok: false, error: 'ordering_unavailable' }, 503, { 'Retry-After': '300' });
+  // An order is only confirmed once something has really stored it.
+  let stored = false;
 
-  if (process.env.NODE_ENV !== 'production' && !process.env.ORDER_WEBHOOK_URL) {
-    console.info(`[orders] DEV ONLY - order ${orderId} accepted but NOT stored (no ORDER_WEBHOOK_URL). Total: ${order.totals.total}`);
+  if (isWooOrderingConfigured()) {
+    // Primary destination: the order is created in WooCommerce (visible in WordPress admin).
+    const woo = await createWooOrder(order, orderId);
+    if (woo.ok) {
+      orderId = `BP-${woo.number}`;
+      stored = true;
+    }
   }
+
+  if (!stored && (process.env.ORDER_WEBHOOK_URL || !isWooOrderingConfigured())) {
+    // Backup destination (or, with no WooCommerce credentials at all, the original behaviour:
+    // webhook in production; accepted-and-logged in development).
+    stored = await deliverToWebhook(
+      process.env.ORDER_WEBHOOK_URL,
+      process.env.ORDER_WEBHOOK_SECRET,
+      { orderId, createdAt: new Date().toISOString(), site: SITE_URL, ...order },
+      'orders',
+    );
+    if (stored && process.env.NODE_ENV !== 'production' && !process.env.ORDER_WEBHOOK_URL) {
+      console.info(`[orders] DEV ONLY - order ${orderId} accepted but NOT stored (no WooCommerce credentials or ORDER_WEBHOOK_URL). Total: ${order.totals.total}`);
+    }
+  }
+
+  if (!stored) return json({ ok: false, error: 'ordering_unavailable' }, 503, { 'Retry-After': '300' });
 
   return json({
     ok: true,

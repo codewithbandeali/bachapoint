@@ -9,6 +9,8 @@ import {
 } from '@/data/products';
 import { Product } from '@/types';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
+import { getLiveOverlay } from '@/lib/woocommerce';
+import { applyLive } from '@/lib/live';
 
 const allProducts: Product[] = [
   ...TOP_SELLING_PRODUCTS,
@@ -102,11 +104,15 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const baseProduct = getProductBySlug(slug);
 
-  if (!product) {
+  if (!baseProduct) {
     notFound();
   }
+
+  // Live WooCommerce price / sale price / stock on top of the built-in product data.
+  const overlay = await getLiveOverlay();
+  const product = applyLive(baseProduct, overlay);
 
   // Schema.org Product structured data (factual data only; no fabricated ratings or fake reviews)
   const productImageUrl = product.image?.src
@@ -154,7 +160,7 @@ export default async function ProductDetailPage({
       />
       <ProductDetailClient
         product={product}
-        relatedProducts={allProducts.filter(p => p.id !== product.id).slice(0, 4)}
+        relatedProducts={allProducts.filter(p => p.id !== product.id).slice(0, 4).map(p => applyLive(p, overlay))}
       />
     </>
   );
