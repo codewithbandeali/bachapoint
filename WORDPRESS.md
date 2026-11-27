@@ -12,6 +12,14 @@ The website (Next.js) is the storefront. **WordPress + WooCommerce at https://ba
 
 Code: [src/lib/woocommerce.ts](src/lib/woocommerce.ts) (all WordPress calls), [src/lib/live.ts](src/lib/live.ts) (how live data is layered on a product), [src/context/LiveCatalogContext.tsx](src/context/LiveCatalogContext.tsx) (gives the browser's cart/wishlist/search the same live prices), [src/app/api/orders/route.ts](src/app/api/orders/route.ts).
 
+## Newsletter
+
+Footer signups are saved in WordPress: **Tools > Newsletter subscribers** (with a CSV download). The storefront's server sends them to `POST /wp-json/bachapointe/v1/newsletter` using the same WordPress application password as orders, so the endpoint is not public. The endpoint comes from the must-use plugin in [wordpress/mu-plugins/bachapointe-storefront.php](wordpress/mu-plugins/bachapointe-storefront.php), installed at `wp-content/mu-plugins/` on the server. If you change it, copy the new version there.
+
+## Hosting
+
+The storefront runs as a Hostinger **Web App** at https://shop.bachapointe.com and redeploys automatically on every push to `main` of the GitHub repo. Its environment variables are set in hPanel (Websites > shop.bachapointe.com > Environment variables); changing a `NEXT_PUBLIC_*` value needs "Apply changes" (a redeploy).
+
 ## Configuration (server only)
 
 Put these in `.env.local` (git-ignored; never prefix with `NEXT_PUBLIC_`). See `.env.example`.
@@ -37,6 +45,5 @@ Without `WC_API_USER` / `WC_API_PASSWORD`, orders fall back to `ORDER_WEBHOOK_UR
 - **Products added only in WordPress do not appear on the site yet.** The site's pages and curated lists come from `src/data/products.ts`; WordPress supplies live price/stock/ids for the 53 existing SKUs. To show new products, add them to the data file with the same SKU as in WordPress.
 - 26 products have no photo (they use a placeholder in both places). Upload photos in WordPress and add the same images to the site.
 - Product descriptions, categories and ratings are not in WordPress yet.
-- The newsletter signup (`/api/newsletter`) is not connected to WordPress.
 - Order creation can take 3-18 seconds because WordPress sends its emails synchronously. Consider an SMTP/email-queue plugin.
 - Changes in WordPress show on the site within 5 minutes (not instantly).

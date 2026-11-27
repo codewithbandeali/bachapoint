@@ -254,3 +254,36 @@ export async function createWooOrder(order: ValidOrder, ref: string): Promise<Wo
     return { ok: false, reason: 'unreachable' };
   }
 }
+
+// ---------------------------------------------------------------------------------------
+// Newsletter
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Save a newsletter signup in WordPress (Tools > Newsletter subscribers), via the
+ * "Bacha Pointe Storefront" must-use plugin. Authenticated with the same WordPress
+ * application password used for orders, so the endpoint is not public. Never throws.
+ */
+export async function subscribeInWordPress(email: string): Promise<boolean> {
+  const user = process.env.WC_API_USER;
+  const password = process.env.WC_API_PASSWORD;
+  if (!user || !password) return false;
+  try {
+    const res = await fetch(`${STORE_URL}/wp-json/bachapointe/v1/newsletter`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Basic ' + Buffer.from(`${user}:${password}`).toString('base64'),
+      },
+      body: JSON.stringify({ email, source: 'storefront-footer' }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(ORDER_READ_TIMEOUT_MS),
+    });
+    if (!res.ok) console.error('[newsletter] WordPress rejected the signup:', res.status);
+    return res.ok;
+  } catch (err) {
+    console.error('[newsletter] could not reach WordPress:', err instanceof Error ? err.name : 'unknown');
+    return false;
+  }
+}

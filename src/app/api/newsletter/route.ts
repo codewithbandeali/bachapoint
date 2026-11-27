@@ -4,6 +4,7 @@ import { isSameOrigin, json, readJson } from '@/lib/api-guard';
 import { deliverToWebhook } from '@/lib/webhook';
 import { cleanText } from '@/lib/order';
 import { SITE_URL } from '@/lib/site';
+import { isWooOrderingConfigured, subscribeInWordPress } from '@/lib/woocommerce';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,9 @@ export async function POST(req: NextRequest) {
   const email = cleanText(input.email, 120).toLowerCase();
   if (!EMAIL_RE.test(email)) return json({ ok: false, error: 'validation_failed', fields: { email: 'Please enter a valid email address.' } }, 422);
 
-  const delivered = await deliverToWebhook(
+  // Primary destination: WordPress (Tools > Newsletter subscribers). Webhook is the fallback.
+  let delivered = isWooOrderingConfigured() ? await subscribeInWordPress(email) : false;
+  if (!delivered && (process.env.NEWSLETTER_WEBHOOK_URL || !isWooOrderingConfigured())) delivered = await deliverToWebhook(
     process.env.NEWSLETTER_WEBHOOK_URL,
     process.env.NEWSLETTER_WEBHOOK_SECRET,
     { email, subscribedAt: new Date().toISOString(), site: SITE_URL },
@@ -42,7 +45,7 @@ export async function POST(req: NextRequest) {
   // Never say "subscribed" when the address was not stored anywhere.
   if (!delivered) return json({ ok: false, error: 'unavailable' }, 503, { 'Retry-After': '300' });
 
-  if (process.env.NODE_ENV !== 'production' && !process.env.NEWSLETTER_WEBHOOK_URL) {
+  if (process.env.NODE_ENV !== 'production' && !process.env.NEWSLETTER_WEBHOOK_URL && !isWooOrderingConfigured()) {
     console.info('[newsletter] DEV ONLY - address accepted but NOT stored (no NEWSLETTER_WEBHOOK_URL).');
   }
   return json({ ok: true });
