@@ -15,7 +15,7 @@ import type { Product } from '@/types';
  *    API using WC_API_USER / WC_API_PASSWORD (a WordPress application password).
  */
 
-const STORE_URL = (process.env.WC_STORE_URL || 'https://bachapointe.com').replace(/\/+$/, '');
+const STORE_URL = (process.env.WC_STORE_URL || 'https://admin.bachapointe.com').replace(/\/+$/, '');
 const READ_TIMEOUT_MS = 6000;
 /** Order-time lookups are on the checkout's critical path, so they wait longer than page reads. */
 const ORDER_READ_TIMEOUT_MS = 15000;

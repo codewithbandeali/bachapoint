@@ -5,9 +5,9 @@
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true })\"",
     "prebuild": "npm run clean",
-    "dev": "next dev -H 0.0.0.0 -p 3001",
-    "build": "next build",
-    "start": "next start -H 0.0.0.0",
+    "dev": "node init && next dev -H 0.0.0.0 -p 3001",
+    "build": "node init && next build",
+    "start": "node init && next start -H 0.0.0.0",
     "lint": "next lint"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 # WordPress / WooCommerce integration
 
-The website (Next.js) is the storefront. **WordPress + WooCommerce at https://bachapointe.com is the backend** for prices, stock and orders.
+The website (Next.js) is the storefront. **WordPress + WooCommerce at https://admin.bachapointe.com is the backend** (admin: https://admin.bachapointe.com/wp-admin) for prices, stock and orders.
 
 ## How it works
 
@@ -18,14 +18,23 @@ Footer signups are saved in WordPress: **Tools > Newsletter subscribers** (with 
 
 ## Hosting
 
-The storefront runs as a Hostinger **Web App** at https://shop.bachapointe.com and redeploys automatically on every push to `main` of the GitHub repo. Its environment variables are set in hPanel (Websites > shop.bachapointe.com > Environment variables); changing a `NEXT_PUBLIC_*` value needs "Apply changes" (a redeploy).
+The storefront runs as a Hostinger **Web App** at **https://bachapointe.com** and redeploys automatically on every push to `main` of the GitHub repo. Its environment variables are set in hPanel (Websites > bachapointe.com > Environment variables); changing a `NEXT_PUBLIC_*` value needs "Apply changes" (a redeploy).
+
+## Domains (since 2026-11-27)
+
+| Address | What |
+|---|---|
+| https://bachapointe.com (+ www) | the storefront (Hostinger Web App, Node.js) |
+| https://admin.bachapointe.com | WordPress + WooCommerce (admin, REST API, product images, orders) |
+
+The WordPress site was renamed from bachapointe.com to admin.bachapointe.com with hPanel "Change domain" (no data deleted). Backups taken first, in the hosting home folder: `bp-backup-before-domain-switch-20261127.sql` (database) and `bp-files-backup-before-domain-switch-20261127.zip` (wp-content + wp-config). Old WordPress page URLs on bachapointe.com (e.g. /product/..., /shop) no longer exist.
 
 ## Configuration (server only)
 
 Put these in `.env.local` (git-ignored; never prefix with `NEXT_PUBLIC_`). See `.env.example`.
 
 ```
-WC_STORE_URL=https://bachapointe.com
+WC_STORE_URL=https://admin.bachapointe.com
 WC_API_USER=<wordpress username>
 WC_API_PASSWORD=<application password>
 ```
